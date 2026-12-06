@@ -1,0 +1,13 @@
+{
+  "name": "lens-specs-museum-guide",
+  "private": true,
+  "description": "Museum Guide Lens for Snap Specs: unit tests for the Lens Studio-independent core logic.",
+  "scripts": {
+    "build:test": "tsc -p tsconfig.test.json",
+    "test": "npm run build:test && node --test build-tests/tests/core.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  }
+}
