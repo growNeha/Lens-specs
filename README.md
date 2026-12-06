@@ -21,7 +21,9 @@ An AR museum guide for Snap Specs. A visitor looks at an artifact and pinches **
 | Path | What it is |
 | --- | --- |
 | `Assets/Scripts/MuseumGuide/core/` | Plain TypeScript with no Lens Studio APIs: catalog, languages, prompts, response parsing and the `GuideSession` state machine. Unit-tested. |
-| `Assets/Scripts/MuseumGuide/core/ArtifactCatalog.ts` | **The museum's collection. Replace the sample entries with yours.** |
+| `Assets/Scripts/MuseumGuide/core/ArtifactCatalog.ts` | **Chooses which museum's catalog the Lens uses.** |
+| `Assets/Scripts/MuseumGuide/core/catalogs/` | Catalogs: 36 real objects on view at the Art Institute of Chicago (generated, the default), and generic sample artifacts. |
+| `tools/fetch-aic-catalog.mjs` | Rebuilds the Chicago catalog from the museum's open API. |
 | `Assets/Scripts/MuseumGuide/services/` | Thin wrappers over Specs APIs: camera (`CameraModule`), model (`Remote Service Gateway`), speech (`AsrModule`), surface hit tests (`WorldQueryModule`). |
 | `Assets/Scripts/MuseumGuide/components/` | The two Lens Studio components you attach in the scene: `MuseumGuideController` and `InfoCard`. |
 | `tests/` | Node tests for `core/` (`npm install && npm test`). |
@@ -78,9 +80,27 @@ You need Lens Studio 5.15 or later and a Specs device, or the Lens Studio previe
 | `startLanguage` | `en` | Card language at launch |
 | `languages` | `en,es,fr,de,hi,ja,zh` | Languages the language button cycles through |
 
-## Adding your museum's artifacts
+## Artifact catalogs
 
-Edit `core/ArtifactCatalog.ts`:
+### Included: Art Institute of Chicago (default)
+
+`core/catalogs/ArtInstituteChicagoCatalog.ts` lists 36 objects that were **on view** when the file was generated: 6 each from the Greek/Roman/Byzantine, African (including Egyptian), Asian, Americas, European decorative arts, and European painting and sculpture departments. Each entry has its gallery number and the museum's short label text. Highlights include Seurat's *A Sunday on La Grande Jatte*, Van Gogh's *The Bedroom*, Caillebotte's *Paris Street; Rainy Day*, a Greek amphora by the Achilles Painter, the Coronation Stone of Moctezuma, and a Chola-period Buddha.
+
+It comes from the [Art Institute of Chicago API](https://api.artic.edu/docs/). The data used is CC0. The script deliberately uses `short_description` and not the CC-BY `description` field, and `visualHints` is built from the museum's own image alt text. Galleries change, so rebuild it before a visit:
+
+```bash
+NODE_USE_ENV_PROXY=1 node tools/fetch-aic-catalog.mjs      # 6 per department
+NODE_USE_ENV_PROXY=1 node tools/fetch-aic-catalog.mjs 10   # 10 per department
+npm test
+```
+
+(`NODE_USE_ENV_PROXY=1` is only needed behind an HTTPS proxy.)
+
+Other museums with open collection data you could build a catalog from the same way: [The Met](https://metmuseum.github.io/) (CC0, no label text), [Cleveland Museum of Art](https://openaccess-api.clevelandart.org/) (CC0, includes descriptions), [Smithsonian](https://www.si.edu/openaccess) (CC0, free API key), and [Rijksmuseum](https://data.rijksmuseum.nl/) (free API key).
+
+### Switching or adding a museum
+
+Point the two constants in `core/ArtifactCatalog.ts` at another catalog, for example `SAMPLE_CATALOG` for generic artifact types. To add your own museum, create `core/catalogs/YourMuseumCatalog.ts` with entries like this, then add it to `ALL_CATALOGS` so the tests check it:
 
 ```ts
 {
@@ -93,9 +113,8 @@ Edit `core/ArtifactCatalog.ts`:
 ```
 
 - **`visualHints` is the main thing that decides matching.** Describe what the camera sees (shape, material, colour, markings) and make similar objects distinguishable.
-- Keep descriptions to about 60–90 words so they fit the card.
+- Keep descriptions to about 60–90 words so they fit the card. The tests fail above 100.
 - The whole catalog goes into every scan request. A few dozen entries works well. For hundreds of objects, filter the list by gallery first, for example with a gallery picker or by location.
-- Run `npm test` after editing. It checks that ids are unique and that every entry has English text.
 
 How confident a match must be is set by `MIN_MATCH_CONFIDENCE` (catalog match) and `MIN_RECOGNITION_CONFIDENCE` (any answer at all) in `core/Prompts.ts`.
 

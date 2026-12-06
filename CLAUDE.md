@@ -4,7 +4,7 @@ A Specs Lens that identifies the museum artifact the visitor is looking at, show
 
 ## Layout
 
-- `Assets/Scripts/MuseumGuide/core/`: pure TypeScript with NO Lens Studio globals. `GuideSession.ts` is the state machine (scan → recognise → show; ask; change language). Prompts and JSON parsing are in `Prompts.ts`. The museum's data is in `ArtifactCatalog.ts`.
+- `Assets/Scripts/MuseumGuide/core/`: pure TypeScript with NO Lens Studio globals. `GuideSession.ts` is the state machine (scan → recognise → show; ask; change language). Prompts and JSON parsing are in `Prompts.ts`. `ArtifactCatalog.ts` picks the active catalog from `core/catalogs/` (default: the generated Art Institute of Chicago catalog; regenerate it with `tools/fetch-aic-catalog.mjs`, never hand-edit it).
 - `Assets/Scripts/MuseumGuide/services/`: Specs API wrappers. `ModelClient.ts` is the only file that knows the model provider (RSG OpenAI).
 - `Assets/Scripts/MuseumGuide/components/`: `MuseumGuideController` (entry point) and `InfoCard` (rendering and gliding).
 

@@ -4,7 +4,8 @@
   "description": "Museum Guide Lens for Snap Specs: unit tests for the Lens Studio-independent core logic.",
   "scripts": {
     "build:test": "tsc -p tsconfig.test.json",
-    "test": "npm run build:test && node --test build-tests/tests/core.test.js"
+    "test": "npm run build:test && node --test build-tests/tests/core.test.js",
+    "catalog:aic": "NODE_USE_ENV_PROXY=1 node tools/fetch-aic-catalog.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

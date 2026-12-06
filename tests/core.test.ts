@@ -1,7 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { ARTIFACT_CATALOG, MUSEUM_NAME } from "../Assets/Scripts/MuseumGuide/core/ArtifactCatalog";
+import {
+  ALL_CATALOGS,
+  ARTIFACT_CATALOG,
+  SAMPLE_CATALOG,
+  SAMPLE_MUSEUM_NAME as MUSEUM_NAME,
+} from "../Assets/Scripts/MuseumGuide/core/ArtifactCatalog";
 import { GuideSession, GuideView } from "../Assets/Scripts/MuseumGuide/core/GuideSession";
 import { LANGUAGES, nextLanguage, uiStrings } from "../Assets/Scripts/MuseumGuide/core/Languages";
 import {
@@ -14,18 +19,35 @@ import {
   resolveRecognition,
 } from "../Assets/Scripts/MuseumGuide/core/Prompts";
 
-const catalog = ARTIFACT_CATALOG;
+// Behaviour tests use the hand-written sample catalog, whose ids and translations are stable.
+const catalog = SAMPLE_CATALOG;
 
 // ---------------------------------------------------------------------------
 // Catalog and languages
 // ---------------------------------------------------------------------------
 
-test("catalog ids are unique and every entry has English text", () => {
-  const ids = catalog.map((a) => a.id);
-  assert.equal(new Set(ids).size, ids.length);
-  for (const a of catalog) {
-    assert.ok(a.en.title && a.en.description && a.visualHints, a.id);
-  }
+for (const [name, entries] of Object.entries(ALL_CATALOGS)) {
+  test(`${name} catalog: ids unique, every entry complete and card-sized`, () => {
+    assert.ok(entries.length > 0);
+    const ids = entries.map((a) => a.id);
+    assert.equal(new Set(ids).size, ids.length);
+    for (const a of entries) {
+      assert.ok(a.gallery && a.visualHints, a.id);
+      assert.ok(a.en.title && a.en.era && a.en.origin && a.en.description, a.id);
+      assert.ok(a.en.description.split(" ").length <= 100, `${a.id} description too long for the card`);
+      assert.ok(!/<[a-z]/i.test(a.en.description), `${a.id} has HTML`);
+    }
+  });
+}
+
+test("the active catalog is one of the known catalogs", () => {
+  assert.ok(Object.values(ALL_CATALOGS).includes(ARTIFACT_CATALOG));
+});
+
+test("recognition prompt for the full active catalog stays a reasonable size", () => {
+  const msgs = buildRecognitionMessages(ARTIFACT_CATALOG, "QUJD", "en", "Museum");
+  const words = (msgs[0].content as string).split(/\s+/).length;
+  assert.ok(words < 4000, `${words} words`);
 });
 
 test("every language has every UI string", () => {
